@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IDEA MARKET — Comptes utilisateurs</title>
+<style>
+:root{--blue:#1769d2;--navy:#10233f;--muted:#61738c;--line:#dce8f8;--bg:#f5f9ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--navy)}
+header{background:white;border-bottom:1px solid var(--line);padding:16px 5%;display:flex;justify-content:space-between;align-items:center}
+.brand{font-size:21px;font-weight:900;color:var(--blue)}main{max-width:950px;margin:42px auto;padding:0 18px}
+.hero{background:linear-gradient(120deg,#09224b,#1769d2);color:white;padding:35px;border-radius:20px;margin-bottom:24px}
+.hero h1{margin:0 0 10px;font-size:clamp(27px,5vw,42px)}.hero p{margin:0;line-height:1.5;color:#e5f1ff}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:18px}.panel{background:white;border:1px solid var(--line);border-radius:17px;padding:23px;box-shadow:0 8px 22px #173e7010}
+h2{margin:0 0 8px}.hint{font-size:13px;color:var(--muted);line-height:1.5}
+label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}
+input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:white;font-size:15px}
+button{border:0;border-radius:10px;background:var(--blue);color:white;font-weight:700;padding:12px 16px;cursor:pointer;width:100%;margin-top:16px}
+button.secondary{background:#edf4ff;color:var(--blue);border:1px solid var(--line)}
+#status{margin-top:16px;padding:12px;border-radius:10px;background:#edf4ff;color:#174d91;font-size:14px;line-height:1.5;display:none}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:30px}
+@media(max-width:700px){.layout{grid-template-columns:1fr}main{margin:24px auto}.hero{padding:26px}}
+</style>
+</head>
+<body>
+<header><div class="brand">💡 IDEA MARKET</div><span style="font-size:13px;color:#61738c">Espace membre</span></header>
+<main>
+<section class="hero"><h1>Bienvenue dans IDEA MARKET</h1><p>Créez votre compte pour préparer la publication, la découverte et la vente d'idées. Cette première étape met en place l'interface des comptes.</p></section>
+<section class="layout">
+<div class="panel">
+<h2>Créer un compte</h2><p class="hint">Utilisez une adresse e-mail à laquelle vous avez accès. Un e-mail de confirmation peut être envoyé.</p>
+<form id="signup">
+<label for="name">Nom ou pseudonyme</label><input id="name" required maxlength="60" autocomplete="name" placeholder="Votre nom">
+<label for="email">Adresse e-mail</label><input id="email" type="email" required autocomplete="email" placeholder="vous@exemple.com">
+<label for="password">Mot de passe</label><input id="password" type="password" required minlength="8" autocomplete="new-password" placeholder="8 caractères minimum">
+<label for="role">Je souhaite principalement</label><select id="role"><option value="both">Acheter et vendre des idées</option><option value="seller">Vendre des idées</option><option value="buyer">Découvrir et acheter des idées</option></select>
+<button type="submit">Créer mon compte</button>
+</form>
+</div>
+<div class="panel">
+<h2>Se connecter</h2><p class="hint">Vous avez déjà un compte ? Connectez-vous pour accéder à votre espace.</p>
+<form id="login">
+<label for="loginEmail">Adresse e-mail</label><input id="loginEmail" type="email" required autocomplete="email" placeholder="vous@exemple.com">
+<label for="loginPassword">Mot de passe</label><input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Votre mot de passe">
+<button type="submit">Se connecter</button>
+</form>
+<button class="secondary" id="logout" type="button">Se déconnecter</button>
+<div id="status" role="status" aria-live="polite"></div>
+</div>
+</section>
+</main><footer>IDEA MARKET · Prototype de comptes utilisateurs · Ne saisissez pas de données sensibles dans une version de démonstration.</footer>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-config.js';
+const statusBox=document.querySelector('#status');
+function show(message){statusBox.textContent=message;statusBox.style.display='block'}
+const configured=SUPABASE_URL.startsWith('https://') && !SUPABASE_URL.includes('VOTRE-PROJET') && SUPABASE_ANON_KEY.length>20 && !SUPABASE_ANON_KEY.includes('VOTRE-CLE');
+let supabase=null;
+if(configured){supabase=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);supabase.auth.onAuthStateChange((_event,session)=>{if(session?.user)show('Connecté : '+session.user.email);});}
+else show('Configuration nécessaire : renseignez SUPABASE_URL et SUPABASE_ANON_KEY dans supabase-config.js, puis rechargez cette page.');
+document.querySelector('#signup').addEventListener('submit',async e=>{
+ e.preventDefault();if(!supabase){show('Configurez d’abord Supabase en suivant le fichier README.');return;}
+ const full_name=document.querySelector('#name').value.trim(),email=document.querySelector('#email').value.trim(),password=document.querySelector('#password').value,role=document.querySelector('#role').value;
+ const {data,error}=await supabase.auth.signUp({email,password,options:{data:{full_name,role}}});
+ if(error){show('Inscription impossible : '+error.message);return;}
+ show(data.session?'Compte créé et connecté.':'Compte créé. Vérifiez votre boîte e-mail pour confirmer votre adresse.');
+});
+document.querySelector('#login').addEventListener('submit',async e=>{
+ e.preventDefault();if(!supabase){show('Configurez d’abord Supabase en suivant le fichier README.');return;}
+ const email=document.querySelector('#loginEmail').value.trim(),password=document.querySelector('#loginPassword').value;
+ const {error}=await supabase.auth.signInWithPassword({email,password});
+ show(error?'Connexion impossible : '+error.message:'Connexion réussie.');
+});
+document.querySelector('#logout').addEventListener('click',async()=>{
+ if(!supabase){show('Configurez d’abord Supabase.');return;}
+ const {error}=await supabase.auth.signOut();show(error?'Déconnexion impossible : '+error.message:'Vous êtes déconnecté.');
+});
+</script>
+</body></html>
